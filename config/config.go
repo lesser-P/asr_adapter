@@ -14,6 +14,7 @@ type Config struct {
 type Volcano struct {
 	AppKey      string
 	AccessToken string
+	Cluster     string
 	Url         string
 }
 
@@ -25,6 +26,7 @@ func Init(p *toolkit.Properties) {
 	GbConfig.Volcano.AppKey = p.GetPropertyString("volcano.appKey", "")
 	GbConfig.Volcano.AccessToken = p.GetPropertyString("volcano.accessToken", "")
 	GbConfig.Volcano.Url = p.GetPropertyString("volcano.url", "")
+	GbConfig.Volcano.Cluster = p.GetPropertyString("volcano.cluster", "")
 
 }
 func WatchConfig(p *toolkit.Properties, filename string) {

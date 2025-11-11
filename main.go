@@ -173,14 +173,22 @@ func main() {
 			log.Info("升级A连接失败: %v", err)
 			return
 		}
-		if config.GbConfig.Mode == consts.LocalModel {
-			connInfo := relay.AddConnA(conn, r.RemoteAddr)
-			relay.forwardAtoB(connInfo)
-		} else {
+
+		switch config.GbConfig.Mode {
+		case consts.Volcano:
 			svc := service.NewVolcanoService(conn)
 			svc.Start()
+			break
+		case consts.LocalModel:
+			connInfo := relay.AddConnA(conn, r.RemoteAddr)
+			relay.forwardAtoB(connInfo)
+			break
+		default:
+			// 默认使用服务API
+			svc := service.NewVolcanoService(conn)
+			svc.Start()
+			break
 		}
-
 	})
 
 	// 服务B的连接端点
@@ -190,38 +198,13 @@ func main() {
 			log.Info("升级B连接失败: %v", err)
 			return
 		}
-
 		connInfo := relay.SetConnB(conn, r.RemoteAddr)
 		relay.forwardBtoA(connInfo)
-	})
-
-	// 状态查看端点
-	http.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
-		relay.mu.RLock()
-		defer relay.mu.RUnlock()
-
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte("WebSocket中继服务状态\n"))
-		w.Write([]byte("====================\n"))
-		w.Write([]byte("服务A连接数: "))
-		w.Write([]byte(string(rune(len(relay.connA) + '0'))))
-		w.Write([]byte("\n"))
-
-		for connInfo := range relay.connA {
-			w.Write([]byte("  - " + connInfo.addr + "\n"))
-		}
-
-		statusB := "未连接"
-		if relay.connB != nil {
-			statusB = "已连接: " + relay.connB.addr
-		}
-		w.Write([]byte("服务B: " + statusB + "\n"))
 	})
 
 	log.Info("WebSocket中继服务启动在 %s", config.GbConfig.Port)
 	log.Info("服务A连接地址: ws://localhost%s/ws", config.GbConfig.Port)
 	log.Info("服务B连接地址: ws://localhost%s/asr", config.GbConfig.Port)
-	log.Info("状态查看: http://localhost%s/status", config.GbConfig.Port)
 
 	if err := http.ListenAndServe(config.GbConfig.Port, nil); err != nil {
 		log.Error("err:%v", err)
